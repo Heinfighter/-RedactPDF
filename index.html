@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5bd3">
+<meta name="description" content="Redact names, emails and account numbers from PDFs, entirely on your device.">
+<title>PDF Redactor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --text: #1d2330; --muted: #5d6678; --line: #dde1e8;
+    --accent: #2f5bd3; --accent-soft: #e8eefc; --warn-bg: #fff6e0; --warn: #8a5a00;
+    --err-bg: #fdeaea; --err: #a22; --ok: #1f7a46; --ok-bg: #e5f4ea; --radius: 12px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px calc(40px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 4px; }
+  header h1 { margin: 0; font-size: 22px; }
+  .lock { padding: 2px 10px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); font-size: 13px; font-weight: 600; }
+  .intro { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  #install { margin-left: auto; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 17px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; flex: none; }
+
+  #drop { border: 2px dashed #b8c0ce; border-radius: var(--radius); padding: 22px 14px; text-align: center; transition: .15s; }
+  #drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  #drop .hint { display: block; margin-top: 8px; }
+  #files { list-style: none; padding: 0; margin: 10px 0 0; }
+  #files li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
+  #files li.locked { border-color: #e0b84d; background: #fffbf0; }
+  #files .name { flex: 1 1 0; min-width: 110px; overflow-wrap: anywhere; font-size: 15px; }
+  #files .size { color: var(--muted); font-size: 13px; }
+  #files .sub { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #eef0f4; color: var(--muted); white-space: nowrap; }
+  .tag.locked { background: #fbe9b7; color: var(--warn); }
+  .tag.unlocked, .tag.ready { background: var(--ok-bg); color: var(--ok); }
+  .tag.error { background: var(--err-bg); color: var(--err); }
+  .x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); padding: 4px 8px; }
+  .msg { color: var(--err); font-size: 14px; }
+  .sub a { color: var(--accent); font-weight: 600; }
+
+  .field { display: block; font-weight: 600; margin: 16px 0 8px; }
+  .field:first-child { margin-top: 0; }
+  .hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; user-select: none; font-size: 15px; }
+  .chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+  .chip input, .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+  textarea { width: 100%; min-height: 130px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font: 15px/1.45 ui-monospace, Consolas, monospace; resize: vertical; }
+  input[type=password] { flex: 1 1 180px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; cursor: pointer; }
+  .check input { margin-top: 3px; flex: none; }
+
+  .btn { font: inherit; font-weight: 600; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--accent); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .primary { background: var(--accent); color: #fff; }
+  .secondary { background: #fff; color: var(--accent); }
+  .small { padding: 8px 12px; font-size: 14px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .actions { grid-template-columns: 1fr; } }
+  #status { color: var(--muted); margin: 12px 0 0; min-height: 1.5em; }
+
+  .result { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-top: 14px; }
+  .result h3 { margin: 0 0 8px; font-size: 16px; overflow-wrap: anywhere; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .badge { padding: 3px 10px; border-radius: 99px; background: #eef0f4; font-size: 13px; }
+  .note { padding: 10px 12px; border-radius: 10px; margin: 8px 0; font-size: 14px; }
+  .note.warn { background: var(--warn-bg); color: var(--warn); }
+  .note.err { background: var(--err-bg); color: var(--err); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.val { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; cursor: pointer; }
+  .out-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+  .pages img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 10px; background: #fff; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #c5cbe0; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 18px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PDF Redactor</h1>
+    <span class="lock">Files stay on this device</span>
+    <button class="btn secondary small" id="install" hidden>Install app</button>
+  </header>
+  <p class="intro">Hide names, emails, phone and account numbers in PDFs. Everything happens on this device, and it works offline.</p>
+
+  <section class="card">
+    <h2><span class="step">1</span>Choose PDFs</h2>
+    <div id="drop">
+      <button class="btn primary" id="choose" type="button">Choose PDF files</button>
+      <span class="hint">or drag them here on a computer</span>
+      <input id="picker" type="file" accept="application/pdf,.pdf" multiple hidden>
+    </div>
+    <ul id="files"></ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>What to hide</h2>
+    <label class="field">Information to hide</label>
+    <div class="chips" id="categories"></div>
+
+    <label class="field" for="names">Names &amp; custom terms
+      <span class="hint">One per line. Names, companies, policy or ID numbers. Saved on this device.</span></label>
+    <textarea id="names" spellcheck="false" autocapitalize="off" autocomplete="off"
+      placeholder="Jane Doe&#10;Doe, Jane&#10;ACME Ltd"></textarea>
+
+    <label class="check"><input type="checkbox" id="strip-names" checked>
+      <span>Remove names from the saved file name<br>
+      <span class="hint">“Jane Doe Policy.pdf” becomes “Policy_redacted.pdf”</span></span></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span>Preview and redact</h2>
+    <div class="actions">
+      <button class="btn secondary" id="preview" type="button" disabled>Preview what will be hidden</button>
+      <button class="btn primary" id="redact" type="button" disabled>Redact</button>
+    </div>
+    <p id="status"><span class="spinner"></span>Loading PDF engine…</p>
+    <div id="results"></div>
+  </section>
+
+  <footer>
+    Scanned pages (photos of paper) can't be redacted in this app.<br>
+    Built with <a href="https://mupdf.com" target="_blank" rel="noopener">MuPDF</a> (AGPL).
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
