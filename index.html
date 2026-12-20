@@ -22,7 +22,9 @@
   header h1 { margin: 0; font-size: 22px; }
   .lock { padding: 2px 10px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); font-size: 13px; font-weight: 600; }
   .intro { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  [hidden] { display: none !important; }
   #install { margin-left: auto; }
+  #install-help { background: #eef2fd; border: 1px solid #c9d5f5; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 15px; }
   section.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
   h2 { font-size: 17px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
   .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; flex: none; }
@@ -91,6 +93,7 @@
     <span class="lock">Files stay on this device</span>
     <button class="btn secondary small" id="install" hidden>Install app</button>
   </header>
+  <p id="install-help" hidden>To install, open your browser's menu (⋮ in Chrome) and tap <b>Add to Home screen</b> or <b>Install app</b>. On an iPhone, tap Share, then <b>Add to Home Screen</b>.</p>
   <p class="intro">Hide names, emails, phone and account numbers in PDFs. Everything happens on this device, and it works offline.</p>
 
   <section class="card">

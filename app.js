@@ -244,15 +244,24 @@ $("names").addEventListener("input", saveSettings);
 $("strip-names").addEventListener("change", saveSettings);
 
 // ---------- install as an app ----------
+// Chrome offers its own install dialog (beforeinstallprompt) only sometimes;
+// otherwise the button shows how to install from the browser menu.
 let installPrompt = null;
+const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+$("install").hidden = installed;
 window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault(); installPrompt = e; $("install").hidden = false;
+  e.preventDefault(); installPrompt = e;
+});
+window.addEventListener("appinstalled", () => {
+  installPrompt = null; $("install").hidden = true; $("install-help").hidden = true;
 });
 $("install").onclick = async () => {
-  if (!installPrompt) return;
-  installPrompt.prompt();
-  await installPrompt.userChoice;
-  installPrompt = null; $("install").hidden = true;
+  if (!installPrompt) { $("install-help").hidden = !$("install-help").hidden; return; }
+  const prompt = installPrompt;
+  installPrompt = null;
+  prompt.prompt();
+  const { outcome } = await prompt.userChoice;
+  if (outcome === "accepted") $("install").hidden = true;
 };
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});

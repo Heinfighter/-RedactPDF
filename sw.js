@@ -1,7 +1,7 @@
 // Offline support: keep the app's own files on the device.
 // PDFs are never sent anywhere, so they never pass through here.
 // Change VERSION whenever you update any app file, so phones fetch the new copy.
-const VERSION = "redactor-v1";
+const VERSION = "redactor-v2";
 const FILES = [
   "./", "index.html", "app.js", "engine.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png",
